@@ -116,7 +116,7 @@ public class NotificationDAO implements NotificationDAOInterface {
 
     @Override
     public boolean update(Notification notification) throws DatabaseException {
-        String sql = "UPDATE applications SET user_id = ?, title = ?, message = ?, notification_type = ?, is_read = ? WHERE id = ?";
+        String sql = "UPDATE notifications SET user_id = ?, title = ?, message = ?, notification_type = ?, is_read = ? WHERE id = ?";
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement stmt = conn.prepareStatement(sql)) {
             stmt.setInt(1, notification.getUserId());

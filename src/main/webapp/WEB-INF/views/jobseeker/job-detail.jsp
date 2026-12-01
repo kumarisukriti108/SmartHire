@@ -69,8 +69,47 @@
                             </div>
                         </c:if>
 
+                        <c:if test="${not empty jobMatch}">
+                            <div class="match-formula-box" style="margin-bottom: 2rem;">
+                                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                                    <strong style="font-size: 0.95rem; color: #0f172a;">✨ Explainable Skill Compatibility</strong>
+                                    <c:choose>
+                                        <c:when test="${jobMatch.percentageApplicable}">
+                                            <span class="match-score-indicator ${jobMatch.matchPercentage >= 75 ? 'high' : (jobMatch.matchPercentage >= 50 ? 'medium' : 'low')}">
+                                                ${jobMatch.matchPercentage}% Match
+                                            </span>
+                                        </c:when>
+                                        <c:otherwise>
+                                            <span class="match-score-indicator none">N/A</span>
+                                        </c:otherwise>
+                                    </c:choose>
+                                </div>
+                                <c:if test="${jobMatch.percentageApplicable}">
+                                    <div style="font-size: 0.8rem; color: #334155; margin-bottom: 0.5rem;">
+                                        Formula: (${jobMatch.matchedSkillsCount} / ${jobMatch.totalRequiredSkillsCount}) &times; 100 = <strong>${jobMatch.matchPercentage}%</strong>
+                                    </div>
+                                </c:if>
+                                <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.5rem;">
+                                    <c:forEach var="ms" items="${jobMatch.matchedSkills}">
+                                        <span class="skill-tag-matched">✓ ${ms}</span>
+                                    </c:forEach>
+                                    <c:forEach var="mis" items="${jobMatch.missingSkills}">
+                                        <span class="skill-tag-missing">✕ ${mis}</span>
+                                    </c:forEach>
+                                </div>
+                                <c:if test="${not empty jobMatch.skillGapRecommendation}">
+                                    <div style="font-size: 0.8rem; color: #92400e; background: #fffbeb; border-left: 3px solid #f59e0b; padding: 0.4rem 0.6rem; border-radius: 4px;">
+                                        <strong>💡 Skill-Gap Recommendation:</strong> ${jobMatch.skillGapRecommendation}
+                                        <c:if test="${not empty jobMatch.missingSkills}">
+                                            <a href="${pageContext.request.contextPath}/profile" style="font-weight: 700; color: #1d4ed8; margin-left: 0.4rem;">Update Skills →</a>
+                                        </c:if>
+                                    </div>
+                                </c:if>
+                            </div>
+                        </c:if>
+
                         <!-- Application Form / Status -->
-                        <div style="border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                        <div id="apply" style="border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
                             <c:choose>
                                 <c:when test="${hasApplied}">
                                     <div class="alert alert-info">

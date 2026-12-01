@@ -49,19 +49,41 @@ public class ApplicationDAO implements ApplicationDAOInterface {
     @Override
     public List<Application> findByJobSeekerId(int jobSeekerId) throws DatabaseException {
         List<Application> apps = new ArrayList<>();
-        String sql = "SELECT * FROM applications WHERE job_seeker_id = ? ORDER BY applied_at DESC";
-        try (Connection conn = DBUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, jobSeekerId);
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    apps.add(mapApplication(rs));
+        try (Connection conn = DBUtil.getConnection()) {
+            String sql = "SELECT * FROM applications WHERE job_seeker_id = ? ORDER BY applied_at DESC";
+            try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setInt(1, jobSeekerId);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    while (rs.next()) {
+                        apps.add(mapApplication(rs));
+                    }
+                }
+            }
+            if (apps.isEmpty() && !jobSeekerExistsById(conn, jobSeekerId)) {
+                String fallbackSql = "SELECT * FROM applications WHERE job_seeker_id IN (SELECT id FROM job_seekers WHERE user_id = ?) ORDER BY applied_at DESC";
+                try (PreparedStatement fallbackStmt = conn.prepareStatement(fallbackSql)) {
+                    fallbackStmt.setInt(1, jobSeekerId);
+                    try (ResultSet rs = fallbackStmt.executeQuery()) {
+                        while (rs.next()) {
+                            apps.add(mapApplication(rs));
+                        }
+                    }
                 }
             }
         } catch (SQLException e) {
             throw new DatabaseException("Error finding Applications for job seeker ID: " + jobSeekerId, e);
         }
         return apps;
+    }
+
+    private boolean jobSeekerExistsById(Connection conn, int jobSeekerId) throws SQLException {
+        String sql = "SELECT 1 FROM job_seekers WHERE id = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, jobSeekerId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
     }
 
     @Override

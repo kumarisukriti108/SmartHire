@@ -154,35 +154,35 @@ public class UserDAO implements UserDAOInterface {
         String passwordHash = rs.getString("password_hash");
         UserRole role = UserRole.valueOf(rs.getString("role"));
         UserStatus status = UserStatus.valueOf(rs.getString("status"));
+        java.time.LocalDateTime createdAt = null;
+        try {
+            Timestamp ts = rs.getTimestamp("created_at");
+            if (ts != null) {
+                createdAt = ts.toLocalDateTime();
+            }
+        } catch (SQLException ignored) {}
 
         try {
+            User mapped;
             switch (role) {
                 case JOB_SEEKER:
-                    JobSeeker seeker = new JobSeeker();
-                    seeker.setId(id);
-                    seeker.setName(name);
-                    seeker.setEmail(email);
-                    seeker.setPasswordHash(passwordHash);
-                    seeker.setStatus(status);
-                    return seeker;
+                    mapped = new JobSeeker();
+                    break;
                 case RECRUITER:
-                    Recruiter recruiter = new Recruiter();
-                    recruiter.setId(id);
-                    recruiter.setName(name);
-                    recruiter.setEmail(email);
-                    recruiter.setPasswordHash(passwordHash);
-                    recruiter.setStatus(status);
-                    return recruiter;
+                    mapped = new Recruiter();
+                    break;
                 case ADMIN:
                 default:
-                    Admin admin = new Admin();
-                    admin.setId(id);
-                    admin.setName(name);
-                    admin.setEmail(email);
-                    admin.setPasswordHash(passwordHash);
-                    admin.setStatus(status);
-                    return admin;
+                    mapped = new Admin();
+                    break;
             }
+            mapped.setId(id);
+            mapped.setName(name);
+            mapped.setEmail(email);
+            mapped.setPasswordHash(passwordHash);
+            mapped.setStatus(status);
+            mapped.setCreatedAt(createdAt);
+            return mapped;
         } catch (Exception e) {
             throw new SQLException("Failed to map User object", e);
         }

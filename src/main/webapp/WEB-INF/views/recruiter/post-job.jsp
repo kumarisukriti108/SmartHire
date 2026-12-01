@@ -40,7 +40,6 @@
                                 <select name="jobType" class="form-control" required>
                                     <option value="FULL_TIME">Full Time</option>
                                     <option value="PART_TIME">Part Time</option>
-                                    <option value="CONTRACT">Contract</option>
                                     <option value="INTERNSHIP">Internship</option>
                                     <option value="REMOTE">Remote</option>
                                 </select>

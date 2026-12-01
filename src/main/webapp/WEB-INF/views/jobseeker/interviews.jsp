@@ -46,8 +46,11 @@
                                                 <td><span class="badge badge-info">${interview.interviewType}</span></td>
                                                 <td>
                                                     <c:choose>
+                                                        <c:when test="${not empty interview.meetingLink}">
+                                                            <a href="${interview.meetingLink}" target="_blank" rel="noopener noreferrer">${interview.meetingLink}</a>
+                                                        </c:when>
                                                         <c:when test="${not empty interview.location}">
-                                                            <a href="${interview.location}" target="_blank">${interview.location}</a>
+                                                            <span>${interview.location}</span>
                                                         </c:when>
                                                         <c:otherwise>Online Meeting</c:otherwise>
                                                     </c:choose>

@@ -11,15 +11,19 @@ import jakarta.servlet.http.Part;
 import model.JobRecommendation;
 import model.JobSeeker;
 import model.ResumeProfile;
+import model.enums.UserRole;
 import service.JobSeekerService;
 import service.ResumeJobMatchingService;
 import service.ResumeParserService;
+import service.SkillService;
 import util.AuthUtil;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Controller handling Resume Upload, rule-based Parsing, Smart Recommendation generation,
@@ -33,10 +37,13 @@ import java.util.List;
 )
 public class ResumeMatchServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(ResumeMatchServlet.class.getName());
 
     private final ResumeParserService resumeParserService = new ResumeParserService();
     private final ResumeJobMatchingService resumeJobMatchingService = new ResumeJobMatchingService();
     private final JobSeekerService jobSeekerService = new JobSeekerService();
+    private final SkillService skillService = new SkillService();
+    private final dao.JobSeekerSkillsDAOInterface jobSeekerSkillsDAO = new dao.JobSeekerSkillsDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -124,6 +131,7 @@ public class ResumeMatchServlet extends HttpServlet {
             request.setAttribute("successMessage", "Resume analyzed successfully! Found " + recommendations.size() + " job recommendations based on your extracted skills.");
 
         } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Error processing uploaded resume", e);
             request.setAttribute("errorMessage", "Error processing resume: " + e.getMessage());
         }
 
@@ -142,17 +150,23 @@ public class ResumeMatchServlet extends HttpServlet {
             return;
         }
 
-        if (userId == null) {
+        if (userId == null || !AuthUtil.hasRole(request, UserRole.JOB_SEEKER)) {
             request.setAttribute("errorMessage", "You must be logged in as a Job Seeker to update your profile.");
+            request.setAttribute("resumeProfile", profile);
+            @SuppressWarnings("unchecked")
+            List<JobRecommendation> recs = (List<JobRecommendation>) session.getAttribute("recommendations");
+            request.setAttribute("recommendations", recs);
             request.getRequestDispatcher("/WEB-INF/views/jobseeker/resume-match.jsp").forward(request, response);
             return;
         }
 
         try {
             JobSeeker seeker = jobSeekerService.getProfileByUserId(userId);
+            boolean createdNew = false;
             if (seeker == null) {
                 seeker = new JobSeeker();
                 seeker.setId(userId);
+                createdNew = true;
             }
 
             if (!profile.getSkills().isEmpty()) {
@@ -165,13 +179,37 @@ public class ResumeMatchServlet extends HttpServlet {
                 seeker.setExperience(String.join("; ", profile.getExperience()));
             }
 
-            boolean updated = jobSeekerService.updateProfile(seeker);
+            boolean updated;
+            if (createdNew) {
+                updated = jobSeekerService.createProfile(seeker);
+                seeker = jobSeekerService.getProfileByUserId(userId);
+            } else {
+                updated = jobSeekerService.updateProfile(seeker);
+            }
+
+            // Sync extracted skills to job_seeker_skills table
+            if (profile.getSkills() != null && !profile.getSkills().isEmpty()) {
+                for (String sName : profile.getSkills()) {
+                    if (sName != null && !sName.trim().isEmpty()) {
+                        model.Skill sk = skillService.getSkillByName(sName.trim());
+                        if (sk == null) {
+                            sk = new model.Skill(sName.trim());
+                            skillService.createSkill(sk);
+                        }
+                        if (sk.getId() > 0 && seeker != null) {
+                            jobSeekerSkillsDAO.addSkillToJobSeeker(seeker.getJobSeekerId(), sk.getId());
+                        }
+                    }
+                }
+            }
+
             if (updated) {
                 request.setAttribute("successMessage", "Candidate profile updated successfully with extracted resume skills & experience!");
             } else {
                 request.setAttribute("errorMessage", "Could not update profile. Please check database configuration.");
             }
         } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Failed to update candidate profile from resume", e);
             request.setAttribute("errorMessage", "Failed to update candidate profile: " + e.getMessage());
         }
 

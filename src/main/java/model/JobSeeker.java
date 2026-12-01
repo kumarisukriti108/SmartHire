@@ -7,11 +7,15 @@ import interfaces.UserOperations;
 import model.enums.UserRole;
 import model.enums.UserStatus;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Job Seeker model class demonstrating Inheritance & Interface Implementation.
  */
 public class JobSeeker extends User implements UserOperations, ApplicationOperations, MatchingOperations {
 
+    private int jobSeekerId;
     private String phone;
     private String education;
     private String experience;
@@ -19,6 +23,7 @@ public class JobSeeker extends User implements UserOperations, ApplicationOperat
     private String bio;
     private String resumePath;
     private int profileCompletion;
+    private List<Skill> skills = new ArrayList<>();
 
     public JobSeeker() {
         super();
@@ -95,6 +100,22 @@ public class JobSeeker extends User implements UserOperations, ApplicationOperat
             throw new InvalidUserException("Profile completion percentage must be between 0 and 100.");
         }
         this.profileCompletion = profileCompletion;
+    }
+
+    public int getJobSeekerId() {
+        return jobSeekerId > 0 ? jobSeekerId : getId();
+    }
+
+    public void setJobSeekerId(int jobSeekerId) {
+        this.jobSeekerId = jobSeekerId;
+    }
+
+    public List<Skill> getSkills() {
+        return skills != null ? skills : new ArrayList<>();
+    }
+
+    public void setSkills(List<Skill> skills) {
+        this.skills = skills != null ? skills : new ArrayList<>();
     }
 
     @Override

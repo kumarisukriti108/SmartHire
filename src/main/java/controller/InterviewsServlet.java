@@ -43,7 +43,7 @@ public class InterviewsServlet extends HttpServlet {
             if (role == UserRole.JOB_SEEKER) {
                 JobSeeker seeker = jobSeekerService.getProfileByUserId(userId);
                 if (seeker != null) {
-                    List<Application> apps = applicationService.getApplicationsByJobSeeker(seeker.getId());
+                    List<Application> apps = applicationService.getApplicationsByJobSeeker(seeker.getJobSeekerId());
                     for (Application app : apps) {
                         interviews.addAll(interviewService.getInterviewsByApplication(app.getId()));
                     }
@@ -51,7 +51,7 @@ public class InterviewsServlet extends HttpServlet {
             } else if (role == UserRole.RECRUITER || role == UserRole.ADMIN) {
                 Recruiter recruiter = recruiterService.getByUserId(userId);
                 if (recruiter != null) {
-                    List<Company> list = companyService.getCompanyByRecruiterId(recruiter.getId());
+                    List<Company> list = companyService.getCompanyByRecruiterId(recruiter.getRecruiterId());
                     if (list != null && !list.isEmpty()) {
                         Company company = list.get(0);
                         List<Job> jobs = jobService.getJobsByCompany(company.getId());
@@ -70,6 +70,7 @@ public class InterviewsServlet extends HttpServlet {
             request.setAttribute("interviews", interviews);
             request.getRequestDispatcher("/WEB-INF/views/jobseeker/interviews.jsp").forward(request, response);
         } catch (Exception e) {
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             request.setAttribute("errorMessage", "Error fetching interviews: " + e.getMessage());
             request.getRequestDispatcher("/WEB-INF/views/error/500.jsp").forward(request, response);
         }

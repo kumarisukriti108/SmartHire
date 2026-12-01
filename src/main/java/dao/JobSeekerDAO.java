@@ -137,6 +137,9 @@ public class JobSeekerDAO implements JobSeekerDAOInterface {
         JobSeeker seeker = new JobSeeker();
         seeker.setId(rs.getInt("user_id"));
         try {
+            seeker.setJobSeekerId(rs.getInt("id"));
+        } catch (Exception ignored) {}
+        try {
             seeker.setName(rs.getString("name"));
             seeker.setEmail(rs.getString("email"));
             seeker.setPasswordHash(rs.getString("password_hash"));

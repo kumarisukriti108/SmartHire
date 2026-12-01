@@ -7,6 +7,8 @@ import model.ResumeProfile;
 import model.enums.JobStatus;
 
 import java.util.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.stream.Collectors;
 
 /**
@@ -14,6 +16,8 @@ import java.util.stream.Collectors;
  * local database active jobs and live external jobs.
  */
 public class ResumeJobMatchingService {
+
+    private static final Logger LOGGER = Logger.getLogger(ResumeJobMatchingService.class.getName());
 
     private final JobService jobService;
     private final LiveJobSearchService liveJobSearchService;
@@ -57,7 +61,7 @@ public class ResumeJobMatchingService {
                 }
             }
         } catch (Exception e) {
-            System.err.println("[ResumeJobMatchingService] Error fetching local jobs: " + e.getMessage());
+            LOGGER.log(Level.WARNING, "Error fetching local jobs for resume matching", e);
         }
 
         // 2. Match against Live External Jobs (if API is configured)
@@ -75,7 +79,7 @@ public class ResumeJobMatchingService {
                 }
             }
         } catch (Exception e) {
-            System.err.println("[ResumeJobMatchingService] External live job search skipped: " + e.getMessage());
+            LOGGER.log(Level.INFO, "External live job search skipped: " + e.getMessage());
         }
 
         // 3. Sort by match percentage descending

@@ -40,6 +40,7 @@ public class AdminReportsServlet extends HttpServlet {
 
             request.getRequestDispatcher("/WEB-INF/views/admin/reports.jsp").forward(request, response);
         } catch (Exception e) {
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             request.setAttribute("errorMessage", "Error generating reports: " + e.getMessage());
             request.getRequestDispatcher("/WEB-INF/views/error/500.jsp").forward(request, response);
         }

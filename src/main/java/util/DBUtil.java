@@ -1,23 +1,20 @@
 package util;
 
 import exception.DatabaseException;
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
-import java.sql.Statement;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Database connection manager for SmartHire.
  * Configurable via system properties (DB_USER, DB_PASSWORD, DB_URL)
  * or environment variables (DB_USER, DB_PASSWORD, DB_URL).
- * Features automatic H2 embedded engine fallback if MySQL/MariaDB host is unavailable.
  */
 public class DBUtil {
 
+    private static final Logger LOGGER = Logger.getLogger(DBUtil.class.getName());
     private static final String DEFAULT_URL = "jdbc:mysql://localhost:3306/smarthire?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
     private static final String DEFAULT_USER = "root";
     private static final String DEFAULT_PASSWORD = "SmartHire@123";
@@ -87,34 +84,8 @@ public class DBUtil {
         try {
             return DriverManager.getConnection(url, user, password);
         } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Failed to establish JDBC connection to " + url + " as user " + user, e);
             throw new DatabaseException("Failed to establish JDBC Connection to " + url + " as user " + user + ": " + e.getMessage(), e);
-        }
-    }
-
-    private static void initH2Schema(Connection conn) {
-        try (InputStream is = DBUtil.class.getClassLoader().getResourceAsStream("database.sql")) {
-            if (is == null) return;
-            BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder();
-            String line;
-            while ((line = reader.readLine()) != null) {
-                if (line.trim().startsWith("--") || line.trim().isEmpty()) continue;
-                sb.append(line).append("\n");
-            }
-
-            String[] sqlStatements = sb.toString().split(";");
-            try (Statement stmt = conn.createStatement()) {
-                for (String sql : sqlStatements) {
-                    String trimmed = sql.trim();
-                    if (!trimmed.isEmpty() && !trimmed.toLowerCase().startsWith("create database") && !trimmed.toLowerCase().startsWith("use ")) {
-                        try {
-                            stmt.execute(trimmed);
-                        } catch (SQLException ignored) {}
-                    }
-                }
-            }
-        } catch (Exception e) {
-            System.err.println("Warning: H2 Schema Initialization error: " + e.getMessage());
         }
     }
 
@@ -128,7 +99,7 @@ public class DBUtil {
             try {
                 conn.close();
             } catch (SQLException e) {
-                System.err.println("Failed to close JDBC connection: " + e.getMessage());
+                LOGGER.log(Level.WARNING, "Failed to close JDBC connection", e);
             }
         }
     }

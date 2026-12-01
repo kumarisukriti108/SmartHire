@@ -14,6 +14,8 @@ import model.enums.UserRole;
 import service.UserService;
 
 import java.io.IOException;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Controller handling user authentication, registration, and logout.
@@ -21,6 +23,7 @@ import java.io.IOException;
 @WebServlet(urlPatterns = {"/login", "/register", "/logout"})
 public class AuthServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(AuthServlet.class.getName());
 
     private UserService userService;
 
@@ -59,6 +62,8 @@ public class AuthServlet extends HttpServlet {
             handleLogin(request, response);
         } else if ("/register".equals(servletPath)) {
             handleRegister(request, response);
+        } else if ("/logout".equals(servletPath)) {
+            handleLogout(request, response);
         } else {
             response.sendRedirect(request.getContextPath() + "/login");
         }
@@ -92,6 +97,9 @@ public class AuthServlet extends HttpServlet {
             response.sendRedirect(request.getContextPath() + "/dashboard");
 
         } catch (AuthenticationException | DatabaseException e) {
+            if (e instanceof DatabaseException) {
+                LOGGER.log(Level.SEVERE, "Database error during login", e);
+            }
             request.setAttribute("errorMessage", e.getMessage());
             request.setAttribute("email", email);
             request.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(request, response);
@@ -155,6 +163,9 @@ public class AuthServlet extends HttpServlet {
             request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
 
         } catch (InvalidUserException | DatabaseException e) {
+            if (e instanceof DatabaseException) {
+                LOGGER.log(Level.SEVERE, "Database error during registration", e);
+            }
             request.setAttribute("errorMessage", e.getMessage());
             request.setAttribute("name", name);
             request.setAttribute("email", email);

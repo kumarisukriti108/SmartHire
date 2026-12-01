@@ -130,9 +130,11 @@ public class ApplicationService {
         boolean updated = applicationDAO.updateApplicationStatus(applicationId, newStatus);
 
         if (updated) {
+            JobSeeker seeker = jobSeekerDAO.findById(app.getJobSeekerId());
+            int targetUserId = (seeker != null) ? seeker.getId() : app.getJobSeekerId();
             // Submit asynchronous background task for status change notification
             BackgroundTaskManager.asyncNotification(
-                app.getJobSeekerId(), 
+                targetUserId, 
                 "Application Status Update", 
                 "Your application #" + applicationId + " status has been updated to: " + newStatus, 
                 NotificationType.APPLICATION_STATUS

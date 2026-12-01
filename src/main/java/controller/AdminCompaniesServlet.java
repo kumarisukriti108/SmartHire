@@ -32,6 +32,7 @@ public class AdminCompaniesServlet extends HttpServlet {
             request.setAttribute("companies", companies);
             request.getRequestDispatcher("/WEB-INF/views/admin/companies.jsp").forward(request, response);
         } catch (Exception e) {
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             request.setAttribute("errorMessage", "Error retrieving companies: " + e.getMessage());
             request.getRequestDispatcher("/WEB-INF/views/error/500.jsp").forward(request, response);
         }

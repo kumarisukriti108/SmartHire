@@ -32,6 +32,7 @@ public class AdminApplicationsServlet extends HttpServlet {
             request.setAttribute("applications", applications);
             request.getRequestDispatcher("/WEB-INF/views/admin/applications.jsp").forward(request, response);
         } catch (Exception e) {
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             request.setAttribute("errorMessage", "Error fetching applications: " + e.getMessage());
             request.getRequestDispatcher("/WEB-INF/views/error/500.jsp").forward(request, response);
         }

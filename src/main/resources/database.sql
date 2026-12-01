@@ -134,6 +134,19 @@ CREATE TABLE job_skills (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ==================================================
+-- 7b. JOB_SEEKER_SKILLS TABLE (Candidate-to-Skill Many-to-Many Relationship)
+-- Foreign Key Behavior: ON DELETE CASCADE on job_seeker_id; ON DELETE CASCADE on skill_id.
+-- ==================================================
+CREATE TABLE IF NOT EXISTS job_seeker_skills (
+    job_seeker_id INT NOT NULL,
+    skill_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (job_seeker_id, skill_id),
+    CONSTRAINT fk_seeker_skills_seeker FOREIGN KEY (job_seeker_id) REFERENCES job_seekers(id) ON DELETE CASCADE,
+    CONSTRAINT fk_seeker_skills_skill FOREIGN KEY (skill_id) REFERENCES skills(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ==================================================
 -- 8. APPLICATIONS TABLE
 -- Foreign Key Behavior: ON DELETE RESTRICT on job_id and job_seeker_id to preserve application history.
 -- ==================================================
@@ -260,6 +273,13 @@ INSERT INTO job_skills (job_id, skill_id) VALUES
 (2, 3), (2, 4), (2, 9), (2, 10),
 -- Frontend Developer (HTML, CSS, JavaScript, Git, REST API)
 (3, 5), (3, 6), (3, 7), (3, 9), (3, 10);
+
+-- 7b. Candidate Skills Mapping
+INSERT INTO job_seeker_skills (job_seeker_id, skill_id) VALUES
+-- John Doe (Java, SQL, Spring Boot, Git)
+(1, 1), (1, 4), (1, 8), (1, 9),
+-- Jane Smith (HTML, CSS, JavaScript, Git)
+(2, 5), (2, 6), (2, 7), (2, 9);
 
 -- 8. Sample Application
 INSERT INTO applications (job_id, job_seeker_id, status, match_percentage, cover_letter) VALUES

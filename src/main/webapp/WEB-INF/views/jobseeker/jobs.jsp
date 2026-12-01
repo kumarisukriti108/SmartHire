@@ -82,7 +82,6 @@
                                     <option value="">All Job Types</option>
                                     <option value="FULL_TIME" ${jobType == 'FULL_TIME' ? 'selected' : ''}>Full Time</option>
                                     <option value="PART_TIME" ${jobType == 'PART_TIME' ? 'selected' : ''}>Part Time</option>
-                                    <option value="CONTRACT" ${jobType == 'CONTRACT' ? 'selected' : ''}>Contract</option>
                                     <option value="INTERNSHIP" ${jobType == 'INTERNSHIP' ? 'selected' : ''}>Internship</option>
                                     <option value="REMOTE" ${jobType == 'REMOTE' ? 'selected' : ''}>Remote</option>
                                 </select>
@@ -121,20 +120,44 @@
                     </h3>
                     <div class="jobs-grid" style="margin-bottom: 2rem;">
                         <c:forEach var="job" items="${jobs}">
+                            <c:set var="jm" value="${jobMatchMap[job.id]}" />
                             <div class="card job-card card-hover">
                                 <div>
                                     <div class="job-card-header">
                                         <div>
                                             <h3 class="job-title">${job.title}</h3>
-                                            <span class="company-name">SmartHire Verified</span>
+                                            <span class="company-name">${not empty jm ? jm.companyName : 'SmartHire Verified'}</span>
                                         </div>
-                                        <span class="badge badge-local">Local Job</span>
+                                        <c:choose>
+                                            <c:when test="${not empty jm && jm.percentageApplicable}">
+                                                <span class="match-score-indicator ${jm.matchPercentage >= 75 ? 'high' : (jm.matchPercentage >= 50 ? 'medium' : 'low')}">
+                                                    ${jm.matchPercentage}% Match
+                                                </span>
+                                            </c:when>
+                                            <c:when test="${not empty jm && jm.hasRequiredSkills}">
+                                                <span class="match-score-indicator low" title="${jm.matchMessage}">0.0% Match</span>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <span class="badge badge-local">Local Job</span>
+                                            </c:otherwise>
+                                        </c:choose>
                                     </div>
 
                                     <div class="job-meta">
                                         <span>📍 ${job.location}</span>
                                         <span>💰 ₹ ${job.salaryMin} - ₹ ${job.salaryMax}</span>
                                     </div>
+
+                                    <c:if test="${not empty jm && jm.hasRequiredSkills}">
+                                        <div style="font-size: 0.76rem; margin-bottom: 0.65rem; display: flex; flex-wrap: wrap; gap: 0.3rem; align-items: center;">
+                                            <c:forEach var="ms" items="${jm.matchedSkills}">
+                                                <span class="skill-tag-matched">✓ ${ms}</span>
+                                            </c:forEach>
+                                            <c:forEach var="mis" items="${jm.missingSkills}">
+                                                <span class="skill-tag-missing">✕ ${mis}</span>
+                                            </c:forEach>
+                                        </div>
+                                    </c:if>
 
                                     <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1rem; line-height: 1.4;">
                                         <c:choose>

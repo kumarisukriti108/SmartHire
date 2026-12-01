@@ -30,19 +30,41 @@ public class CompanyDAO implements CompanyDAOInterface {
     @Override
     public List<Company> findByRecruiterId(int recruiterId) throws DatabaseException {
         List<Company> companies = new ArrayList<>();
-        String sql = "SELECT * FROM companies WHERE recruiter_id = ?";
-        try (Connection conn = DBUtil.getConnection();
-             PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, recruiterId);
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    companies.add(mapCompany(rs));
+        String sql = "SELECT * FROM companies WHERE recruiter_id = ? ORDER BY id ASC";
+        try (Connection conn = DBUtil.getConnection()) {
+            try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+                stmt.setInt(1, recruiterId);
+                try (ResultSet rs = stmt.executeQuery()) {
+                    while (rs.next()) {
+                        companies.add(mapCompany(rs));
+                    }
+                }
+            }
+            if (companies.isEmpty() && !recruiterExistsById(conn, recruiterId)) {
+                String fallbackSql = "SELECT * FROM companies WHERE recruiter_id IN (SELECT id FROM recruiters WHERE user_id = ?) ORDER BY id ASC";
+                try (PreparedStatement fallbackStmt = conn.prepareStatement(fallbackSql)) {
+                    fallbackStmt.setInt(1, recruiterId);
+                    try (ResultSet rs = fallbackStmt.executeQuery()) {
+                        while (rs.next()) {
+                            companies.add(mapCompany(rs));
+                        }
+                    }
                 }
             }
         } catch (SQLException e) {
             throw new DatabaseException("Error finding Companies by recruiter ID: " + recruiterId, e);
         }
         return companies;
+    }
+
+    private boolean recruiterExistsById(Connection conn, int recruiterId) throws SQLException {
+        String sql = "SELECT 1 FROM recruiters WHERE id = ?";
+        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, recruiterId);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next();
+            }
+        }
     }
 
     @Override

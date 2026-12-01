@@ -6,15 +6,24 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import model.Job;
+import model.JobMatchResult;
 import model.LiveJobResult;
 import model.enums.JobStatus;
 import model.enums.JobType;
+import model.enums.UserRole;
+import service.JobMatchingService;
 import service.JobService;
 import service.LiveJobSearchService;
+import util.AuthUtil;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Controller for browsing local SmartHire database jobs and real live online external job listings.
@@ -22,9 +31,11 @@ import java.util.List;
 @WebServlet("/jobs")
 public class JobsServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(JobsServlet.class.getName());
 
     private final JobService jobService = new JobService();
     private final LiveJobSearchService liveJobSearchService = new LiveJobSearchService();
+    private final JobMatchingService jobMatchingService = new JobMatchingService();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -64,7 +75,37 @@ public class JobsServlet extends HttpServlet {
             if (!"live".equalsIgnoreCase(source)) {
                 localJobs = jobService.searchJobs(keyword, location, jobType, JobStatus.ACTIVE);
             }
+
+            // Compute skill match scores for logged-in Job Seekers and rank highest to lowest
+            Map<Integer, JobMatchResult> jobMatchMap = new HashMap<>();
+            boolean hasCandidateSkills = false;
+            Integer currentUserId = AuthUtil.getCurrentUserId(request);
+            if (currentUserId != null && AuthUtil.hasRole(request, UserRole.JOB_SEEKER) && !localJobs.isEmpty()) {
+                List<JobMatchResult> allMatches = jobMatchingService.getRecommendationsForJobSeeker(currentUserId);
+                for (JobMatchResult m : allMatches) {
+                    if (m.getJob() != null) {
+                        jobMatchMap.put(m.getJob().getId(), m);
+                        if (m.isHasCandidateSkills()) {
+                            hasCandidateSkills = true;
+                        }
+                    }
+                }
+                if (hasCandidateSkills) {
+                    List<Job> sortedLocalJobs = new ArrayList<>(localJobs);
+                    sortedLocalJobs.sort((a, b) -> {
+                        JobMatchResult ma = jobMatchMap.get(a.getId());
+                        JobMatchResult mb = jobMatchMap.get(b.getId());
+                        if (ma == null && mb == null) return 0;
+                        if (ma == null) return 1;
+                        if (mb == null) return -1;
+                        return ma.compareTo(mb);
+                    });
+                    localJobs = sortedLocalJobs;
+                }
+            }
             request.setAttribute("jobs", localJobs);
+            request.setAttribute("jobMatchMap", jobMatchMap);
+            request.setAttribute("hasCandidateSkills", hasCandidateSkills);
 
             // [2] Live External API Job Search Handling
             boolean apiConfigured = liveJobSearchService.isApiConfigured();
@@ -102,6 +143,8 @@ public class JobsServlet extends HttpServlet {
 
             request.getRequestDispatcher("/WEB-INF/views/jobseeker/jobs.jsp").forward(request, response);
         } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error retrieving jobs", e);
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             request.setAttribute("errorMessage", "Error retrieving jobs: " + e.getMessage());
             request.getRequestDispatcher("/WEB-INF/views/error/500.jsp").forward(request, response);
         }

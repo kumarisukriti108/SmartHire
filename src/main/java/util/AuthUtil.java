@@ -14,14 +14,27 @@ public class AuthUtil {
     public static boolean isLoggedIn(HttpServletRequest request) {
         if (request == null) return false;
         HttpSession session = request.getSession(false);
-        return session != null && session.getAttribute("userId") != null;
+        if (session == null) return false;
+        return session.getAttribute("userId") != null || session.getAttribute("user") != null;
     }
 
     public static Integer getCurrentUserId(HttpServletRequest request) {
-        if (!isLoggedIn(request)) return null;
+        if (request == null) return null;
         HttpSession session = request.getSession(false);
+        if (session == null) return null;
         Object id = session.getAttribute("userId");
-        return (id instanceof Integer) ? (Integer) id : null;
+        if (id instanceof Integer) return (Integer) id;
+        if (id instanceof Number) return ((Number) id).intValue();
+        if (id != null) {
+            try {
+                return Integer.parseInt(id.toString().trim());
+            } catch (NumberFormatException ignored) {}
+        }
+        Object userObj = session.getAttribute("user");
+        if (userObj instanceof model.User) {
+            return ((model.User) userObj).getId();
+        }
+        return null;
     }
 
     public static UserRole getCurrentRole(HttpServletRequest request) {

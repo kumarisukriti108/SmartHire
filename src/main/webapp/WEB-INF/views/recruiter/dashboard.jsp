@@ -285,6 +285,164 @@
                     </div>
                 </section>
 
+                <!-- 2.5 RECRUITER CANDIDATE MATCHING (DECISION SUPPORT) (Requirement 2 & 5) -->
+                <section class="smart-matches-container">
+                    <div class="smart-matches-header">
+                        <div>
+                            <div style="display: inline-flex; align-items: center; gap: 0.35rem; background: #fff7ed; color: #c2410c; font-size: 0.7rem; font-weight: 800; padding: 0.2rem 0.6rem; border-radius: 50px; margin-bottom: 0.3rem;">
+                                🎯 Decision Support Suite
+                            </div>
+                            <h2 style="font-size: 1.25rem; font-weight: 900; color: #0f172a; margin: 0;">
+                                Candidate Matching by Posted Job
+                            </h2>
+                            <p style="font-size: 0.8rem; color: #64748b; margin: 0.2rem 0 0 0;">
+                                Applicants evaluated against required skills. Sorted descending by match percentage.
+                                <em>(Decision-support metric only — candidates are not automatically filtered or rejected).</em>
+                            </p>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <a href="${pageContext.request.contextPath}/applicants" class="btn btn-sm btn-primary" style="font-size: 0.78rem;">
+                                Review All Applications (${totalApplicantsCount}) →
+                            </a>
+                        </div>
+                    </div>
+
+                    <c:choose>
+                        <c:when test="${not empty recruiterMatchGroups}">
+                            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                <c:forEach var="group" items="${recruiterMatchGroups}">
+                                    <div class="recruiter-job-group">
+                                        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f1f5f9; padding-bottom: 0.65rem; margin-bottom: 0.75rem;">
+                                            <div>
+                                                <h3 style="font-size: 1rem; font-weight: 800; color: #0f172a; margin: 0;">
+                                                    💼 ${group.job.title}
+                                                    <span style="font-size: 0.75rem; color: #64748b; font-weight: 600; margin-left: 0.5rem;">
+                                                        (Job #${group.job.id} • ${not empty group.job.location ? group.job.location : 'Remote'} • ${group.job.jobType})
+                                                    </span>
+                                                </h3>
+                                                <div style="font-size: 0.75rem; color: #475569; margin-top: 0.2rem;">
+                                                    <strong>Required Skills (${group.requiredSkills.size()}):</strong>
+                                                    <c:choose>
+                                                        <c:when test="${not empty group.requiredSkills}">
+                                                            <c:forEach var="rSkill" items="${group.requiredSkills}">
+                                                                <span class="skill-pill" style="font-size: 0.7rem; padding: 0.1rem 0.45rem;">${rSkill.skillName}</span>
+                                                            </c:forEach>
+                                                        </c:when>
+                                                        <c:otherwise>
+                                                            <span style="color: #64748b; font-style: italic;">No specific skills required</span>
+                                                        </c:otherwise>
+                                                    </c:choose>
+                                                </div>
+                                            </div>
+                                            <div style="text-align: right;">
+                                                <span class="badge ${group.candidateCount > 0 ? 'badge-primary' : 'badge-secondary'}">
+                                                    ${group.candidateCount} Applicant(s)
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Candidates List -->
+                                        <c:choose>
+                                            <c:when test="${not empty group.candidates}">
+                                                <div class="table-responsive">
+                                                    <table class="recruiter-match-table">
+                                                        <thead>
+                                                            <tr>
+                                                                <th style="width: 22%;">Candidate Name</th>
+                                                                <th style="width: 16%;">Match Percentage</th>
+                                                                <th style="width: 28%;">Matched Skills</th>
+                                                                <th style="width: 22%;">Missing Skills</th>
+                                                                <th style="width: 12%;">Status</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody>
+                                                            <c:forEach var="cand" items="${group.candidates}">
+                                                                <tr>
+                                                                    <td>
+                                                                        <div style="font-weight: 800; color: #0f172a;">${cand.candidateName}</div>
+                                                                        <div style="font-size: 0.72rem; color: #64748b;">
+                                                                            ${cand.candidateIdentifier}
+                                                                            <c:if test="${not empty cand.candidateLocation}"> • ${cand.candidateLocation}</c:if>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <c:choose>
+                                                                            <c:when test="${cand.percentageApplicable}">
+                                                                                <div class="match-score-indicator ${cand.matchPercentage >= 75 ? 'high' : (cand.matchPercentage >= 50 ? 'medium' : 'low')}">
+                                                                                    <span>${cand.matchPercentage}%</span>
+                                                                                </div>
+                                                                                <div style="font-size: 0.68rem; color: #64748b; margin-top: 0.15rem;">
+                                                                                    (${cand.matchedSkillsCount} of ${cand.totalRequiredSkillsCount} skills)
+                                                                                </div>
+                                                                            </c:when>
+                                                                            <c:otherwise>
+                                                                                <div class="match-score-indicator none" title="${cand.matchMessage}">
+                                                                                    <span>N/A</span>
+                                                                                </div>
+                                                                                <div style="font-size: 0.68rem; color: #64748b; margin-top: 0.15rem;">
+                                                                                    ${cand.matchMessage}
+                                                                                </div>
+                                                                            </c:otherwise>
+                                                                        </c:choose>
+                                                                    </td>
+                                                                    <td>
+                                                                        <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                                                                            <c:choose>
+                                                                                <c:when test="${not empty cand.matchedSkills}">
+                                                                                    <c:forEach var="ms" items="${cand.matchedSkills}">
+                                                                                        <span class="skill-tag-matched">✓ ${ms}</span>
+                                                                                    </c:forEach>
+                                                                                </c:when>
+                                                                                <c:otherwise>
+                                                                                    <span style="font-size: 0.72rem; color: #94a3b8; font-style: italic;">(None matched)</span>
+                                                                                </c:otherwise>
+                                                                            </c:choose>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <div style="display: flex; flex-wrap: wrap; gap: 0.25rem;">
+                                                                            <c:choose>
+                                                                                <c:when test="${not empty cand.missingSkills}">
+                                                                                    <c:forEach var="mis" items="${cand.missingSkills}">
+                                                                                        <span class="skill-tag-missing">✕ ${mis}</span>
+                                                                                    </c:forEach>
+                                                                                </c:when>
+                                                                                <c:otherwise>
+                                                                                    <span style="font-size: 0.72rem; color: #15803d; font-weight: 700;">✓ Full Match</span>
+                                                                                </c:otherwise>
+                                                                            </c:choose>
+                                                                        </div>
+                                                                    </td>
+                                                                    <td>
+                                                                        <span class="badge badge-${cand.applicationStatus == 'SHORTLISTED' ? 'primary' : (cand.applicationStatus == 'REJECTED' ? 'danger' : 'info')}">
+                                                                            ${cand.applicationStatus}
+                                                                        </span>
+                                                                    </td>
+                                                                </tr>
+                                                            </c:forEach>
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </c:when>
+                                            <c:otherwise>
+                                                <div style="text-align: center; padding: 1rem; color: #64748b; font-size: 0.82rem; background: #f8fafc; border-radius: 8px;">
+                                                    👥 No candidates have applied for this job posting yet.
+                                                </div>
+                                            </c:otherwise>
+                                        </c:choose>
+                                    </div>
+                                </c:forEach>
+                            </div>
+                        </c:when>
+                        <c:otherwise>
+                            <div style="text-align: center; padding: 2rem; color: #64748b; background: #f8fafc; border-radius: 12px;">
+                                <p style="margin-bottom: 0.75rem;">You do not have any active job postings currently.</p>
+                                <a href="${pageContext.request.contextPath}/post-job" class="btn btn-sm btn-primary">➕ Post a Vacancy →</a>
+                            </div>
+                        </c:otherwise>
+                    </c:choose>
+                </section>
+
                 <!-- 3. ACTION PANELS (3 Columns) -->
                 <section class="sh-action-panels">
                     <!-- Panel 1: Recent Applicants -->

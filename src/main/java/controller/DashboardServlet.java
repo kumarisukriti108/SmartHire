@@ -14,6 +14,8 @@ import util.AuthUtil;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Controller handling protected role-based dashboard routing and statistics compilation.
@@ -21,6 +23,7 @@ import java.util.List;
 @WebServlet("/dashboard")
 public class DashboardServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(DashboardServlet.class.getName());
 
     private final JobSeekerService jobSeekerService = new JobSeekerService();
     private final RecruiterService recruiterService = new RecruiterService();
@@ -30,6 +33,8 @@ public class DashboardServlet extends HttpServlet {
     private final InterviewService interviewService = new InterviewService();
     private final NotificationService notificationService = new NotificationService();
     private final UserService userService = new UserService();
+    private final JobMatchingService jobMatchingService = new JobMatchingService();
+    private final dao.JobSeekerSkillsDAOInterface jobSeekerSkillsDAO = new dao.JobSeekerSkillsDAO();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -63,6 +68,8 @@ public class DashboardServlet extends HttpServlet {
                     break;
             }
         } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error loading dashboard for userId=" + userId + ", role=" + role, e);
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             request.setAttribute("errorMessage", "Error loading dashboard metrics: " + e.getMessage());
             request.getRequestDispatcher("/WEB-INF/views/error/500.jsp").forward(request, response);
         }
@@ -80,7 +87,7 @@ public class DashboardServlet extends HttpServlet {
         request.setAttribute("activeJobsCount", activeJobs.size());
         request.setAttribute("recentJobs", activeJobs.stream().limit(3).toList());
 
-        List<Application> userApps = (seeker != null) ? applicationService.getApplicationsByJobSeeker(seeker.getId()) : new ArrayList<>();
+        List<Application> userApps = (seeker != null) ? applicationService.getApplicationsByJobSeeker(seeker.getJobSeekerId()) : new ArrayList<>();
         request.setAttribute("applicationsCount", userApps.size());
         request.setAttribute("recentApplications", userApps.stream().limit(3).toList());
 
@@ -96,6 +103,22 @@ public class DashboardServlet extends HttpServlet {
         List<Notification> unreadNotifs = notificationService.getUnreadNotifications(userId);
         request.setAttribute("unreadNotificationsCount", unreadNotifs.size());
         request.setAttribute("recentNotifications", notificationService.getUserNotifications(userId).stream().limit(3).toList());
+
+        // Smart Job Matching: Calculate match percentage & explainable recommendations
+        List<Skill> candidateSkills = (seeker != null && seeker.getJobSeekerId() > 0)
+                ? jobSeekerSkillsDAO.getSkillsForJobSeeker(seeker.getJobSeekerId())
+                : java.util.Collections.emptyList();
+        if (candidateSkills.isEmpty()) {
+            candidateSkills = jobSeekerSkillsDAO.getSkillsByUserId(userId);
+        }
+        request.setAttribute("candidateSkills", candidateSkills);
+        request.setAttribute("hasCandidateSkills", !candidateSkills.isEmpty());
+
+        List<JobMatchResult> smartMatches = jobMatchingService.getRecommendationsForJobSeeker(userId);
+        request.setAttribute("smartJobMatches", smartMatches);
+
+        List<SkillGapRecommendation> skillGapRecommendations = jobMatchingService.getSkillGapRecommendations(userId);
+        request.setAttribute("skillGapRecommendations", skillGapRecommendations);
     }
 
     private void prepareRecruiterDashboard(HttpServletRequest request, int userId) throws Exception {
@@ -108,9 +131,10 @@ public class DashboardServlet extends HttpServlet {
         int totalApplicants = 0;
         int totalInterviews = 0;
         List<Application> recentApps = new ArrayList<>();
+        List<JobCandidateGroup> recruiterMatchGroups = new ArrayList<>();
 
         if (recruiter != null) {
-            List<Company> list = companyService.getCompanyByRecruiterId(recruiter.getId());
+            List<Company> list = companyService.getCompanyByRecruiterId(recruiter.getRecruiterId());
             if (list != null && !list.isEmpty()) {
                 company = list.get(0);
                 recruiterJobs = jobService.getJobsByCompany(company.getId());
@@ -123,6 +147,8 @@ public class DashboardServlet extends HttpServlet {
                         totalInterviews += interviewService.getInterviewsByApplication(app.getId()).size();
                     }
                 }
+                // Explainable Candidate Matching decision support for each posted job
+                recruiterMatchGroups = jobMatchingService.getCandidateMatchesForRecruiter(recruiter.getRecruiterId());
             }
         }
 
@@ -131,6 +157,7 @@ public class DashboardServlet extends HttpServlet {
         request.setAttribute("totalApplicantsCount", totalApplicants);
         request.setAttribute("interviewsCount", totalInterviews);
         request.setAttribute("recentApplications", recentApps.stream().limit(5).toList());
+        request.setAttribute("recruiterMatchGroups", recruiterMatchGroups);
     }
 
     private void prepareAdminDashboard(HttpServletRequest request) throws Exception {

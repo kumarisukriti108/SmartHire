@@ -4,6 +4,7 @@ import exception.InvalidUserException;
 import interfaces.Dashboard;
 import model.enums.UserRole;
 import model.enums.UserStatus;
+import java.time.LocalDateTime;
 import java.util.Objects;
 
 /**
@@ -18,6 +19,7 @@ public abstract class User implements Dashboard {
     private String passwordHash;
     private UserRole role;
     private UserStatus status;
+    private LocalDateTime createdAt;
 
     public User() {
         this.status = UserStatus.ACTIVE;
@@ -87,6 +89,14 @@ public abstract class User implements Dashboard {
 
     public void setStatus(UserStatus status) {
         this.status = status;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 
     /**

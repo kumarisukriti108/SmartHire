@@ -118,6 +118,9 @@ public class RecruiterDAO implements RecruiterDAOInterface {
         Recruiter recruiter = new Recruiter();
         recruiter.setId(rs.getInt("user_id"));
         try {
+            recruiter.setRecruiterId(rs.getInt("id"));
+        } catch (Exception ignored) {}
+        try {
             recruiter.setName(rs.getString("name"));
             recruiter.setEmail(rs.getString("email"));
             recruiter.setPasswordHash(rs.getString("password_hash"));

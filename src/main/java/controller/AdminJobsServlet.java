@@ -32,6 +32,7 @@ public class AdminJobsServlet extends HttpServlet {
             request.setAttribute("jobs", jobs);
             request.getRequestDispatcher("/WEB-INF/views/admin/jobs.jsp").forward(request, response);
         } catch (Exception e) {
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             request.setAttribute("errorMessage", "Error fetching jobs: " + e.getMessage());
             request.getRequestDispatcher("/WEB-INF/views/error/500.jsp").forward(request, response);
         }

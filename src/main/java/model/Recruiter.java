@@ -11,6 +11,7 @@ import model.enums.UserStatus;
  */
 public class Recruiter extends User implements UserOperations, JobOperations {
 
+    private int recruiterId;
     private String phone;
     private String designation;
 
@@ -24,6 +25,14 @@ public class Recruiter extends User implements UserOperations, JobOperations {
         super(id, name, email, passwordHash, UserRole.RECRUITER, status);
         this.phone = phone;
         this.designation = designation;
+    }
+
+    public int getRecruiterId() {
+        return (recruiterId > 0) ? recruiterId : getId();
+    }
+
+    public void setRecruiterId(int recruiterId) {
+        this.recruiterId = recruiterId;
     }
 
     public String getPhone() {

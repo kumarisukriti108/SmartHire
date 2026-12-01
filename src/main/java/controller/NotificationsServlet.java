@@ -11,6 +11,8 @@ import util.AuthUtil;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
  * Controller for user notification center and status management.
@@ -18,6 +20,7 @@ import java.util.List;
 @WebServlet("/notifications")
 public class NotificationsServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
+    private static final Logger LOGGER = Logger.getLogger(NotificationsServlet.class.getName());
 
     private final NotificationService notificationService = new NotificationService();
 
@@ -35,6 +38,8 @@ public class NotificationsServlet extends HttpServlet {
             request.setAttribute("notifications", notifications);
             request.getRequestDispatcher("/WEB-INF/views/jobseeker/notifications.jsp").forward(request, response);
         } catch (Exception e) {
+            LOGGER.log(Level.SEVERE, "Error fetching notifications for userId=" + userId, e);
+            response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             request.setAttribute("errorMessage", "Error fetching notifications: " + e.getMessage());
             request.getRequestDispatcher("/WEB-INF/views/error/500.jsp").forward(request, response);
         }
@@ -44,11 +49,25 @@ public class NotificationsServlet extends HttpServlet {
     protected void doPost(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
 
+        Integer userId = AuthUtil.getCurrentUserId(request);
+        if (userId == null || userId <= 0) {
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+
         String notifIdParam = request.getParameter("notificationId");
         try {
-            int notifId = Integer.parseInt(notifIdParam);
-            notificationService.markAsRead(notifId);
-        } catch (Exception ignored) {}
+            if (notifIdParam != null && !notifIdParam.trim().isEmpty()) {
+                int notifId = Integer.parseInt(notifIdParam.trim());
+                List<Notification> userNotifs = notificationService.getUserNotifications(userId);
+                boolean ownsNotification = userNotifs.stream().anyMatch(n -> n.getId() == notifId);
+                if (ownsNotification) {
+                    notificationService.markAsRead(notifId);
+                }
+            }
+        } catch (Exception e) {
+            LOGGER.log(Level.WARNING, "Failed to mark notification as read: notificationId=" + notifIdParam, e);
+        }
 
         response.sendRedirect(request.getContextPath() + "/notifications");
     }

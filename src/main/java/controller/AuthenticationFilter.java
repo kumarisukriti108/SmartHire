@@ -38,17 +38,34 @@ public class AuthenticationFilter implements Filter {
         }
 
         UserRole role = AuthUtil.getCurrentRole(httpRequest);
-        String path = httpRequest.getRequestURI().substring(httpRequest.getContextPath().length());
+        if (role == null) {
+            httpResponse.sendRedirect(httpRequest.getContextPath() + "/login");
+            return;
+        }
+
+        String path = httpRequest.getServletPath();
+        if (path == null || path.isEmpty()) {
+            path = httpRequest.getRequestURI().substring(httpRequest.getContextPath().length());
+        }
 
         // 2. Admin routes authorization
         if (path.startsWith("/admin") && role != UserRole.ADMIN) {
+            httpResponse.setStatus(HttpServletResponse.SC_FORBIDDEN);
             httpRequest.getRequestDispatcher("/WEB-INF/views/error/403.jsp").forward(httpRequest, httpResponse);
             return;
         }
 
         // 3. Recruiter routes authorization
         if ((path.startsWith("/post-job") || path.startsWith("/my-jobs") || path.startsWith("/applicants") || path.startsWith("/company-profile"))
-                && role == UserRole.JOB_SEEKER) {
+                && role != UserRole.RECRUITER && role != UserRole.ADMIN) {
+            httpResponse.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            httpRequest.getRequestDispatcher("/WEB-INF/views/error/403.jsp").forward(httpRequest, httpResponse);
+            return;
+        }
+
+        // 4. Job Seeker routes authorization
+        if ((path.equals("/profile") || path.equals("/applications")) && role != UserRole.JOB_SEEKER) {
+            httpResponse.setStatus(HttpServletResponse.SC_FORBIDDEN);
             httpRequest.getRequestDispatcher("/WEB-INF/views/error/403.jsp").forward(httpRequest, httpResponse);
             return;
         }

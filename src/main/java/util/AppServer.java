@@ -50,9 +50,8 @@ public class AppServer {
         System.out.println("Web application mounted at path: " + webappPath);
 
         // Verify DB connection
-        try {
-            DBUtil.getConnection().close();
-            System.out.println("✅ Database connection verified (MariaDB/H2).");
+        try (java.sql.Connection conn = DBUtil.getConnection()) {
+            System.out.println("✅ Database connection verified (MariaDB/MySQL).");
         } catch (Exception e) {
             System.err.println("⚠️ Database connection check warning: " + e.getMessage());
         }

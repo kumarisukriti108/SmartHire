@@ -118,61 +118,54 @@ public class UserService {
                     "", "");
         }
 
-        Connection conn = null;
-        try {
-            conn = DBUtil.getConnection();
+        try (Connection conn = DBUtil.getConnection()) {
             conn.setAutoCommit(false);
-
-            boolean userSaved;
-            if (userDAO instanceof UserDAO) {
-                userSaved = ((UserDAO) userDAO).save(user, conn);
-            } else {
-                userSaved = userDAO.save(user);
-            }
-
-            if (!userSaved || user.getId() <= 0) {
-                conn.rollback();
-                return false;
-            }
-
-            boolean profileSaved = true;
-            if (role == UserRole.JOB_SEEKER && user instanceof JobSeeker) {
-                if (jobSeekerDAO instanceof JobSeekerDAO) {
-                    profileSaved = ((JobSeekerDAO) jobSeekerDAO).save((JobSeeker) user, conn);
+            try {
+                boolean userSaved;
+                if (userDAO instanceof UserDAO) {
+                    userSaved = ((UserDAO) userDAO).save(user, conn);
                 } else {
-                    profileSaved = jobSeekerDAO.save((JobSeeker) user);
+                    userSaved = userDAO.save(user);
                 }
-            } else if (role == UserRole.RECRUITER && user instanceof Recruiter) {
-                if (recruiterDAO instanceof RecruiterDAO) {
-                    profileSaved = ((RecruiterDAO) recruiterDAO).save((Recruiter) user, conn);
-                } else {
-                    profileSaved = recruiterDAO.save((Recruiter) user);
+
+                if (!userSaved || user.getId() <= 0) {
+                    conn.rollback();
+                    return false;
                 }
-            }
 
-            if (!profileSaved) {
-                conn.rollback();
-                return false;
-            }
+                boolean profileSaved = true;
+                if (role == UserRole.JOB_SEEKER && user instanceof JobSeeker) {
+                    if (jobSeekerDAO instanceof JobSeekerDAO) {
+                        profileSaved = ((JobSeekerDAO) jobSeekerDAO).save((JobSeeker) user, conn);
+                    } else {
+                        profileSaved = jobSeekerDAO.save((JobSeeker) user);
+                    }
+                } else if (role == UserRole.RECRUITER && user instanceof Recruiter) {
+                    if (recruiterDAO instanceof RecruiterDAO) {
+                        profileSaved = ((RecruiterDAO) recruiterDAO).save((Recruiter) user, conn);
+                    } else {
+                        profileSaved = recruiterDAO.save((Recruiter) user);
+                    }
+                }
 
-            conn.commit();
-            return true;
+                if (!profileSaved) {
+                    conn.rollback();
+                    return false;
+                }
 
-        } catch (Exception e) {
-            if (conn != null) {
+                conn.commit();
+                return true;
+            } catch (Exception e) {
                 try { conn.rollback(); } catch (SQLException ignored) {}
+                throw e;
+            } finally {
+                try { conn.setAutoCommit(true); } catch (SQLException ignored) {}
             }
+        } catch (Exception e) {
             if (e instanceof DatabaseException) {
                 throw (DatabaseException) e;
             }
             throw new DatabaseException("Error registering user: " + e.getMessage(), e);
-        } finally {
-            if (conn != null) {
-                try {
-                    conn.setAutoCommit(true);
-                    conn.close();
-                } catch (SQLException ignored) {}
-            }
         }
     }
 
